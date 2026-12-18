@@ -105,6 +105,8 @@ details.more[open]{padding-bottom:10px}
 .pa{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .pa button{flex:1}
 .danger{color:#c22a00}
+.phbox{display:grid;gap:6px}.phbox img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.filebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;border:2px dashed var(--acc);border-radius:8px;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;background:var(--accs)}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;min-height:0}
 @media(max-width:1200px){main{grid-template-columns:minmax(0,1fr) 330px}#tools{grid-column:1/-1;position:static;max-height:none}#tools .tg{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}#tools{display:block}}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#panel{position:static;max-height:none}#tools{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px}#tools h3{display:none}#tools .tg{display:flex;gap:6px;flex:none}#tools .tool{flex:none;width:84px}}
 </style>
@@ -405,6 +407,7 @@ function objPanel(oi){
     h+=SEC('中に置く物',`<div class="tg mini">${TOOLS.filter(t=>t.item).map(t=>`<button type="button" class="tool" data-tool="${t.k}">${ICON[t.k]}<span>${t.l}</span></button>`).join('')}</div>${its.length?`<div class="ilist">${its.map((it,ii)=>`<button type="button" data-si="${ii}"><i style="background:${esc(it.col)}"></i>${esc(it.name||ITYPES[it.type].s)}</button>`).join('')}</div>`:''}`);
     h+=TX('保管する産業廃棄物の種類（図面に出ます）',p+'kinds',o.kinds,'例 廃プラスチック類、木くず');
   }
+  if(k==='encl')h+=SEC('現況写真（図面に入ります）',phUI(o.ph,`${oi}`));
   h+=SEC(k==='encl'?'かべの色':'色',PALH(p+'col',o.col));
   h+=SEC('位置（左上の角の場所）',STP('左はしから',p+'x',o.x,.5,'m',-9999)+STP('上はしから',p+'y',o.y,.5,'m',-9999)+`<button type="button" class="wide" data-act="rot">↻ 90°まわす</button>`);
   h+=`<div class="pa"><button type="button" data-act="dup">複製</button><button type="button" data-act="del" class="danger">削除</button></div>`;
@@ -418,6 +421,7 @@ function itemPanel(oi,ii){
   if(unit)h+=SEC('いくつ置く？',STP('横に',p+'c',it.c,1,'個',1)+STP('奥に',p+'r',it.r,1,'個',1)+STP('積む段',p+'s',it.s,1,'段',1)+`<p class="hint" id="pcount">${c?`ぜんぶで ${c.n}個`:''}</p>`);
   h+=`<p class="vol" id="pvol">${c?'保管量　'+esc(c.f):''}</p>`;
   if(unit)h+=`<details class="more"><summary>くわしく（1個の容量・重さ）</summary><label class="tx">1個の容量 ㎥（空らんなら大きさから計算）<input data-p="${p}nom" type="number" step="any" value="${esc(it.nom)}"></label><label class="tx">重さで数える場合 1個 kg（入れると容量より優先）<input data-p="${p}kg" type="number" step="any" value="${esc(it.kg)}"></label></details>`;
+  h+=SEC('写真（図面に入ります）',phUI(it.ph,`${oi}.${ii}`));
   h+=SEC('色',PALH(p+'col',it.col));
   h+=SEC('位置（保管場所の中）',STP('左のかべから',p+'x',it.x===''?(c?nf(c.px):''):it.x,.1,'m',0)+STP('奥のかべから',p+'y',it.y===''?(c?nf(c.py):''):it.y,.1,'m',0));
   h+=`<div class="pa"><button type="button" data-act="back">← 保管場所へ</button><button type="button" data-act="dup">複製</button><button type="button" data-act="del" class="danger">削除</button></div>`;
@@ -461,6 +465,7 @@ $('panel').addEventListener('click',e=>{
   if(a==='topoly'){const W=pos(s.W,40),D=pos(s.D,30);s.pts=[{x:0,y:0},{x:W,y:0},{x:W,y:D},{x:0,y:D}];s.mode='poly'}
   if(a==='torect'){const m=model();s.W=+(m.maxX-m.minX).toFixed(1);s.D=+(m.maxY-m.minY).toFixed(1);s.mode='rect'}
   if(a==='addcorner'){const m=model();let bi=0;m.edges.forEach((e,i)=>{if(e.len>m.edges[bi].len)bi=i});const e=m.edges[bi];s.pts.splice(bi+1,0,{x:+((e.p[0]+e.q[0])/2).toFixed(1),y:+((e.p[1]+e.q[1])/2).toFixed(1)});sel={pt:bi+1};msg('長い辺のまん中に角を増やしました。白い丸をドラッグして動かします。')}
+  if(a==='rmphoto'){delete refObj(b.dataset.ref).ph;savePH()}
   if(a==='rot'){const o=S.objs[sel.o];o.rot=((num(o.rot,0)+90)%360+360)%360}
   if(a==='zplus'||a==='zminus'){const o=S.objs[sel.o],n=Math.max(1,Math.min(8,((o.zones||[]).length||1)+(a==='zplus'?1:-1)));o.zones=n>1?Array.from({length:n},(_,i)=>({n:zl(i),w:0})):[];eqZones(sel.o)}
   if(a==='dup'){if(sel.i!=null){const list=S.objs[sel.o].items,it=JSON.parse(JSON.stringify(list[sel.i])),e=model().objs[sel.o],c=e.items.find(x=>x.ii===sel.i);[it.x,it.y]=freeIn(e,c.fw,c.fd);list.push(it);sel={o:sel.o,i:list.length-1}}
@@ -470,6 +475,15 @@ $('panel').addEventListener('click',e=>{
 });
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b)addTool(b.dataset.tool)});
 function eqZones(oi){const o=S.objs[oi],n=(o.zones||[]).length;if(n<2)return;const W=pos(o.w,1);o.zones.forEach(z=>z.w=+(W/n).toFixed(2));o.zones[n-1].w=+(W-o.zones.slice(0,-1).reduce((a,z)=>a+z.w,0)).toFixed(2)}
+
+
+/* ---------- photos ---------- */
+let PH={};try{PH=JSON.parse(localStorage.getItem(KEY+'-ph')||'{}')||{}}catch(e){PH={}}
+const phUI=(id,ref)=>`<div class="phbox">${PH[id]?`<img src="${PH[id]}" alt="写真">`:''}<label class="filebtn">${PH[id]?'写真を取りかえる':'📷 写真を選ぶ'}<input type="file" accept="image/*" data-photo="${ref}"></label>${PH[id]?`<button type="button" data-act="rmphoto" data-ref="${ref}">写真を外す</button>`:''}</div>`;
+function shrink(file){return new Promise(ok=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);ok(null)};im.src=u})}
+const refObj=ref=>{const [a,b]=ref.split('.').map(Number);return b==null?S.objs[a]:S.objs[a].items[b]};
+$('panel').addEventListener('change',async e=>{const t=e.target;if(!t.dataset.photo||!t.files[0])return;const d=await shrink(t.files[0]);if(!d){msg('この写真は読み込めませんでした（JPEGかPNGをお使いください）。');return}
+  push(true);const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);PH[id]=d;refObj(t.dataset.photo).ph=id;savePH();renderPanel();update();msg('写真を入れました。印刷のプレビューで位置を確認できます。')});
 
 /* ---------- plan editor ---------- */
 let dims=[];
@@ -663,6 +677,7 @@ function frame(title){
   return o;
 }
 const img=(x,y,w,h,src)=>src?`<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" href="${src}" xlink:href="${src}"/>`:R(x,y,w,h,'fill="#f0f1f2"')+T(x+w/2,y+h/2,'3D図を準備中',2.6,'text-anchor="middle" fill="#888"');
+const photoImg=(x,y,w,h,src)=>`<image x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}" preserveAspectRatio="xMidYMid slice" href="${src}" xlink:href="${src}"/>`+R(x,y,w,h,'fill="none" stroke="#111" stroke-width=".25"');
 function page1(m,shot){
   let o=frame('施設配置図（全体）');
   o+=T(16,30,S.title||'（施設名未入力）',3.6,'font-weight="700"');
@@ -683,18 +698,22 @@ function pageEncl(m,e,shot){
   const kt='保管する産業廃棄物の種類：'+(e.kinds||''),cut=58,kl=kt.length>cut?[kt.slice(0,cut),kt.slice(cut,cut*2)]:[kt];
   kl.forEach((s,i)=>o+=T(214,27+i*4.4,s,3,'font-weight="700"'));
   o+=enclPlan(e,16,40,190,158);
-  o+=T(16,206,'3D図',3,'font-weight="700"')+T(124,206,'位置図',3,'font-weight="700"');
-  o+=img(16,208,104,78,shot)+R(16,208,104,78,'fill="none" stroke="#bbb" stroke-width=".2"');
-  o+=R(124,208,82,78,'fill="#fff" stroke="#bbb" stroke-width=".2"')+sitePlan(m,126,210,78,74,{mini:true,hl:e.oi});
+  const eph=PH[e.ph],bw3=eph?70:104,mx0=eph?164:124,mw=eph?42:82;
+  o+=T(16,206,'3D図',3,'font-weight="700"')+T(mx0,206,'位置図',3,'font-weight="700"');
+  o+=img(16,208,bw3,78,shot)+R(16,208,bw3,78,'fill="none" stroke="#bbb" stroke-width=".2"');
+  if(eph)o+=T(90,206,'現況写真',3,'font-weight="700"')+photoImg(90,208,70,78,eph);
+  o+=R(mx0,208,mw,78,'fill="#fff" stroke="#bbb" stroke-width=".2"')+sitePlan(m,mx0+2,210,mw-4,74,{mini:true,hl:e.oi});
   o+=L(210,36,210,270,'ln thin');
   const N=Math.max(1,e.items.length),top=38,rh=Math.min(28,180/N);
   e.items.forEach((it,i)=>{const y=top+i*rh;
     o+=R(214,y+1,4,rh-3,`fill="${esc(it.col)}" stroke="#111" stroke-width=".2"`);
+    const iph=PH[it.ph],pw=iph?Math.min(64,(rh-3)*1.45):0,cp=Math.floor((406-pw-3-221)/2.6);
+    if(iph)o+=photoImg(406-pw,y+1,pw,rh-3,iph);
     const title=(it.zone?`【${it.zone}】`:'')+it.name,fs=Math.min(3,rh*.2);
-    o+=T(221,y+fs+1.2,title,fit(title,60,fs),'font-weight="700"');
+    o+=T(221,y+fs+1.2,title,fit(title,cp,fs),'font-weight="700"');
     const dims=ITYPES[it.type].round?`φ${nf(it.w)}m × 高さ${nf(it.h)}m`:`${nf(it.w)}m × ${nf(it.d)}m × 高さ${nf(it.h)}m`;
     const lines=[['保管形態',ITYPES[it.type].l+(it.s>1?`・${it.s}段積`:'')],['寸法',dims],['保管量',it.f]],lh=Math.min(5,(rh-fs-3)/3);
-    lines.forEach(([a,b],j)=>{const yy=y+fs+2+lh*(j+1);o+=T(221,yy,a,Math.min(2.2,lh*.6),'fill="#666"')+T(236,yy,b,fit(b,64,Math.min(2.6,lh*.7)))});
+    lines.forEach(([a,b],j)=>{const yy=y+fs+2+lh*(j+1);o+=T(221,yy,a,Math.min(2.2,lh*.6),'fill="#666"')+T(236,yy,b,fit(b,cp-6,Math.min(2.6,lh*.7)))});
     if(i<N-1)o+=L(214,y+rh,406,y+rh,'dim');
   });
   if(!e.items.length)o+=T(214,46,'保管物が入力されていません',3,'fill="#888"');
@@ -835,6 +854,9 @@ function update(light,dragging){
   clearTimeout(timer);timer=setTimeout(()=>{build(M);shots(M);drawSheet()},dragging?150:350);
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function savePH(){const used=new Set();S.objs.forEach(o=>{if(o.ph)used.add(o.ph);(o.items||[]).forEach(i=>{if(i.ph)used.add(i.ph)})});
+  const keep={},hs=hist.slice(-20).join('');Object.keys(PH).forEach(k=>{if(used.has(k)||hs.includes(k))keep[k]=PH[k]});
+  try{localStorage.setItem(KEY+'-ph',JSON.stringify(keep))}catch(e){msg('写真が多くて、このブラウザには保存しきれませんでした。図面とPDFには入ります。')}}
 window.claude?.hot?.snapshot?.(()=>S);
 $('labels').addEventListener('change',()=>{if(labelG){labelG.visible=$('labels').checked;render();shots(M);drawSheet()}});
 ['bird','top','front'].forEach(v=>$('v'+v).addEventListener('click',()=>{view(v);shots(M);drawSheet()}));
